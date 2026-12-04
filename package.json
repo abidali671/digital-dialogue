@@ -11,7 +11,8 @@
     "build": "next build",
     "analyze": "cross-env ANALYZE=true next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/lib/next-errors.test.mts"
   },
   "dependencies": {
     "@contentful/rich-text-react-renderer": "^16.2.2",
