@@ -659,9 +659,5 @@ function assertRemovedUrls() {
 
 assertRemovedUrls();
 
-module.exports = {
-  GONE_PATHS,
-  HELD_MONEY_ONLINE_PATHS,
-  PERMANENT_REDIRECTS,
-};
+export { GONE_PATHS, HELD_MONEY_ONLINE_PATHS, PERMANENT_REDIRECTS };
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import contentful_client from "@/lib/contentful/client";
+import { getCategoryBySlug, listPosts } from "@/lib/cms";
 import config from "@/lib/config";
 import BlogsListing from "@/components/blogs/BlogsListing";
 import { paginateMatchedPosts, parseSearchQuery } from "@/lib/listing";
@@ -12,7 +12,6 @@ import {
   parsePageQuery,
 } from "@/lib/pagination";
 import { DEFAULT_OG_IMAGE, pageTitle, resolvePageTitle, withPageMetaDescription } from "@/lib/metadata";
-import { ICategoryData, IPostData } from "@/types";
 
 export const revalidate = 3600;
 
@@ -23,27 +22,12 @@ type PageProps = {
 
 const loadCategoryPage = cache(
   async (categorySlug: string, page: number, searchQuery: string) => {
-    const category_response = await contentful_client.getEntries({
-      content_type: "category",
-      "fields.slug": categorySlug,
-    });
-    const category = category_response.items[0] as unknown as
-      | ICategoryData
-      | undefined;
+    const category = await getCategoryBySlug(categorySlug);
     if (!category) return { category: null, posts: [], total: 0, totalPages: 1 };
 
     if (searchQuery) {
-      const response = await contentful_client.getEntries({
-        content_type: "post",
-        links_to_entry: category.sys.id,
-        order: "-sys.updatedAt",
-        limit: 1000,
-      });
-      const matched = paginateMatchedPosts(
-        response.items as unknown as IPostData[],
-        searchQuery,
-        page,
-      );
+      const { posts } = await listPosts({ categoryId: category.id, limit: 1000 });
+      const matched = paginateMatchedPosts(posts, searchQuery, page);
       return {
         category,
         posts: matched.posts,
@@ -52,19 +36,17 @@ const loadCategoryPage = cache(
       };
     }
 
-    const response = await contentful_client.getEntries({
-      content_type: "post",
-      links_to_entry: category.sys.id,
-      order: "-sys.updatedAt",
+    const { posts, total } = await listPosts({
+      categoryId: category.id,
       limit: config.BLOGS_PER_PAGE,
-      skip: (page - 1) * config.BLOGS_PER_PAGE,
+      page,
     });
 
     return {
       category,
-      posts: response.items as unknown as IPostData[],
-      total: response.total,
-      totalPages: pageCount(response.total, config.BLOGS_PER_PAGE),
+      posts,
+      total,
+      totalPages: pageCount(total, config.BLOGS_PER_PAGE),
     };
   }
 );
@@ -84,11 +66,11 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     assertPageInRange(currentPage, totalPages);
 
     const pageSuffix = currentPage > 1 ? `, Page ${currentPage}` : "";
-    const label = String(category.fields.label);
+    const label = String(category.label);
     const title = `${label} Articles${pageSuffix}`;
     const resolvedTitle = resolvePageTitle(title);
     const fallback = `Browse practical ${label.toLowerCase()} articles, guides, and tips from Digital Dialogue.`;
-    const rawDescription = (category.fields.description || fallback)
+    const rawDescription = (category.description || fallback)
       .replace(/\s+/g, " ")
       .trim();
     const description = withPageMetaDescription(
@@ -136,9 +118,9 @@ export default async function CategoryPage(props: PageProps) {
     if (!category) notFound();
     assertPageInRange(currentPage, totalPages);
 
-    const label = String(category.fields.label);
+    const label = String(category.label);
     const description =
-      category.fields.description?.replace(/\s+/g, " ").trim() ||
+      category.description?.replace(/\s+/g, " ").trim() ||
       `Browse practical ${label.toLowerCase()} articles, guides, and tips from Digital Dialogue.`;
 
     return (

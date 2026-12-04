@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { IPostData } from "@/types";
 import { formatLongDate, getPublishedDate } from "@/helper";
-import { contentfulImageUrl } from "@/lib/contentfulImage";
+import { mediaUrl } from "@/lib/media";
 
 interface CardPropsT {
   data: IPostData;
@@ -10,18 +10,18 @@ interface CardPropsT {
 }
 
 const PostCard = ({ data, priority = false }: CardPropsT) => {
-  const { category, coverImage, title, excerpt, slug } = data.fields;
+  const { category, coverImage, title, excerpt, slug } = data;
   const publishedAt = getPublishedDate(data);
 
   return (
     <Link
-      href={`/blogs/${category.fields.slug}/${slug}`}
+      href={`/blogs/${category.slug}/${slug}`}
       className="post-card-root"
     >
       <div className="post-card-cover-wrapper">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={contentfulImageUrl(coverImage.fields.file.url, 800)}
+          src={mediaUrl(coverImage, 800)}
           alt={title}
           width={800}
           height={450}
@@ -32,7 +32,7 @@ const PostCard = ({ data, priority = false }: CardPropsT) => {
       <div className="post-card-content-wrapper">
         <div className="post-card-label-wrapper">
           <hr className="post-card-label-line" />
-          <p>{category.fields.label}</p>
+          <p>{category.label}</p>
         </div>
         <h3 className="post-card-title">{title}</h3>
         <p className="post-card-excerpt">{excerpt}</p>

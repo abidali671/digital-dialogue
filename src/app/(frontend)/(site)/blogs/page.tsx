@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import contentful_client from "@/lib/contentful/client";
+import { listPosts } from "@/lib/cms";
 import config from "@/lib/config";
 import constants from "@/constants";
 import BlogsListing from "@/components/blogs/BlogsListing";
@@ -16,7 +16,6 @@ import {
   resolvePageTitle,
   withPageMetaDescription,
 } from "@/lib/metadata";
-import { IPostData } from "@/types";
 
 export const revalidate = 3600;
 
@@ -26,33 +25,18 @@ type PageProps = {
 
 const loadBlogPage = cache(async (page: number, searchQuery: string) => {
   if (searchQuery) {
-    const response = await contentful_client.getEntries({
-      content_type: "post",
-      limit: 1000,
-      order: "-sys.updatedAt",
-    });
-    const matched = paginateMatchedPosts(
-      response.items as unknown as IPostData[],
-      searchQuery,
-      page,
-    );
-    return {
-      response: { ...response, items: matched.posts, total: matched.total },
-      total: matched.total,
-      totalPages: matched.totalPages,
-    };
+    const { posts } = await listPosts({ limit: 1000 });
+    return paginateMatchedPosts(posts, searchQuery, page);
   }
 
-  const response = await contentful_client.getEntries({
-    content_type: "post",
+  const { posts, total } = await listPosts({
     limit: config.BLOGS_PER_PAGE,
-    skip: (page - 1) * config.BLOGS_PER_PAGE,
-    order: "-sys.updatedAt",
+    page,
   });
   return {
-    response,
-    total: response.total,
-    totalPages: pageCount(response.total, config.BLOGS_PER_PAGE),
+    posts,
+    total,
+    totalPages: pageCount(total, config.BLOGS_PER_PAGE),
   };
 });
 
@@ -91,7 +75,7 @@ export default async function BlogsPage(props: PageProps) {
   const currentPage = parsePageQuery(searchParams.page);
   const searchQuery = parseSearchQuery(searchParams.q);
 
-  const { response, total, totalPages } = await loadBlogPage(
+  const { posts, total, totalPages } = await loadBlogPage(
     currentPage,
     searchQuery,
   );
@@ -99,7 +83,7 @@ export default async function BlogsPage(props: PageProps) {
 
   return (
     <BlogsListing
-      posts={response.items as unknown as IPostData[]}
+      posts={posts}
       currentPage={currentPage}
       totalPages={totalPages}
       total={total}

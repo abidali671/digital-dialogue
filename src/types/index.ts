@@ -1,62 +1,31 @@
-import { Document } from "@contentful/rich-text-types";
+import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical";
 
-export interface ISysData {
-  space: {
-    sys: {
-      type: "Link";
-      linkType: "Space";
-      id: string;
-    };
-  };
-  id: string;
-  type: string;
-  createdAt: string;
-  updatedAt: string;
-  publishedAt?: string;
-  environment: {
-    sys: {
-      id: string;
-      type: "Link";
-      linkType: "Environment";
-    };
-  };
-  revision: number;
-  contentType: {
-    sys: {
-      type: "Link";
-      linkType: "ContentType";
-      id: string;
-    };
-  };
-  locale: string;
-}
+/** Rich text as stored by Payload's Lexical editor. */
+export type RichTextDocument = SerializedEditorState;
 
 export interface ICategoryData {
-  sys: ISysData;
-  fields: {
-    label: string;
-    slug: string;
-    description?: string;
-  };
+  id: number;
+  label: string;
+  slug: string;
+  description?: string | null;
+  updatedAt: string;
+}
+
+export type ImageSizeName = "thumbnail" | "card" | "hero";
+
+export interface IImageSize {
+  url: string;
+  width: number;
+  height: number;
 }
 
 export interface IImage {
-  sys: ISysData;
-  fields: {
-    title: string;
-    file: {
-      url: string;
-      details: {
-        size: number;
-        image: {
-          width: number;
-          height: number;
-        };
-      };
-      fileName: string;
-      contentType: string;
-    };
-  };
+  /** Absolute (bucket) URL, or a site path like /api/media/file/x.webp. */
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+  sizes: Partial<Record<ImageSizeName, IImageSize>>;
 }
 
 export interface IKeywordTag {
@@ -70,17 +39,18 @@ export interface IFaq {
 }
 
 export interface IPostData {
-  sys: ISysData;
-  fields: {
-    category: ICategoryData;
-    coverImage: IImage;
-    content: Document;
-    slug: string;
-    excerpt: string;
-    title: string;
-    tags?: string;
-    keywords?: string;
-    publishDate?: string;
-    faqs?: IFaq[];
-  };
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string;
+  /** Only loaded for the article page. Listings leave it out. */
+  content?: RichTextDocument;
+  coverImage: IImage;
+  category: ICategoryData;
+  tags?: string | null;
+  keywords?: string | null;
+  publishDate?: string | null;
+  faqs?: IFaq[];
+  createdAt: string;
+  updatedAt: string;
 }

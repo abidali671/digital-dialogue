@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
-import contentful_client from "@/lib/contentful/client";
+import { listPosts } from "@/lib/cms";
 import config from "@/lib/config";
 import AuthorPostsClient from "@/components/authors/AuthorPostsClient";
 import { getAuthorBySlug } from "@/constants/authors";
@@ -13,7 +13,6 @@ import {
   parsePageQuery,
 } from "@/lib/pagination";
 import { DEFAULT_OG_IMAGE, pageTitle, resolvePageTitle, withPageMetaDescription } from "@/lib/metadata";
-import { IPostData } from "@/types";
 
 export const revalidate = 3600;
 
@@ -24,31 +23,21 @@ type PageProps = {
 
 const loadAuthorPosts = cache(async (page: number, searchQuery: string) => {
   if (searchQuery) {
-    const response = await contentful_client.getEntries({
-      content_type: "post",
-      limit: 1000,
-      order: "-sys.updatedAt",
-    });
-    const matched = paginateMatchedPosts(
-      response.items as unknown as IPostData[],
-      searchQuery,
-      page,
-    );
+    const { posts } = await listPosts({ limit: 1000 });
+    const matched = paginateMatchedPosts(posts, searchQuery, page);
     return {
       posts: matched.posts,
       totalPages: matched.totalPages,
     };
   }
 
-  const response = await contentful_client.getEntries({
-    content_type: "post",
+  const { posts, total } = await listPosts({
     limit: config.BLOGS_PER_PAGE,
-    skip: (page - 1) * config.BLOGS_PER_PAGE,
-    order: "-sys.updatedAt",
+    page,
   });
   return {
-    posts: response.items as unknown as IPostData[],
-    totalPages: pageCount(response.total, config.BLOGS_PER_PAGE),
+    posts,
+    totalPages: pageCount(total, config.BLOGS_PER_PAGE),
   };
 });
 

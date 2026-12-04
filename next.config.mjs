@@ -1,11 +1,22 @@
-const withBundleAnalyzer = require("@next/bundle-analyzer")({
+import bundleAnalyzer from "@next/bundle-analyzer";
+import { withPayload } from "@payloadcms/next/withPayload";
+import { HELD_MONEY_ONLINE_PATHS } from "./src/lib/removed-urls.js";
+
+const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
 });
-const { HELD_MONEY_ONLINE_PATHS } = require("./src/lib/removed-urls");
+
+/**
+ * Public origin of the Payload media bucket (MinIO on Coolify), when files are
+ * served straight from it. Without S3_PUBLIC_URL, Payload serves media from
+ * /api/media/file on this site, which 'self' already allows.
+ */
+const mediaUrl = process.env.S3_PUBLIC_URL ? new URL(process.env.S3_PUBLIC_URL) : null;
+const mediaOrigin = mediaUrl ? ` ${mediaUrl.origin}` : "";
 
 /**
  * Security headers for crawl audits and browser hardening.
- * CSP allows Next.js, Contentful images, Formspree, Google Analytics, and Google AdSense.
+ * CSP allows Next.js, Payload media, Formspree, Google Analytics, and Google AdSense.
  */
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -13,11 +24,11 @@ const contentSecurityPolicy = [
   "object-src 'none'",
   "frame-ancestors 'self'",
   "form-action 'self' https://formspree.io",
-  "img-src 'self' data: blob: https://images.ctfassets.net https://*.ctfassets.net https://pagead2.googlesyndication.com https://*.googlesyndication.com https://www.google.com https://www.gstatic.com https://www.google-analytics.com https://www.googletagmanager.com",
+  `img-src 'self' data: blob:${mediaOrigin} https://pagead2.googlesyndication.com https://*.googlesyndication.com https://www.google.com https://www.gstatic.com https://www.google-analytics.com https://www.googletagmanager.com`,
   "font-src 'self' data: https://fonts.gstatic.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://www.googletagservices.com https://www.google.com https://www.gstatic.com https://adservice.google.com https://www.googletagmanager.com https://fundingchoicesmessages.google.com https://*.adtrafficquality.google",
-  "connect-src 'self' https://formspree.io https://cdn.contentful.com https://images.ctfassets.net https://pagead2.googlesyndication.com https://*.googlesyndication.com https://www.google.com https://googleads.g.doubleclick.net https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com",
+  "connect-src 'self' https://formspree.io https://pagead2.googlesyndication.com https://*.googlesyndication.com https://www.google.com https://googleads.g.doubleclick.net https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com",
   "frame-src 'self' https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://www.googletagmanager.com",
   "upgrade-insecure-requests",
 ].join("; ");
@@ -31,11 +42,11 @@ const cspReportOnly = [
   "object-src 'none'",
   "frame-ancestors 'self'",
   "form-action 'self' https://formspree.io",
-  "img-src 'self' data: blob: https://images.ctfassets.net https://*.ctfassets.net https://*.googlesyndication.com https://www.google.com https://*.google.com https://www.gstatic.com https://*.google-analytics.com https://www.googletagmanager.com https://*.doubleclick.net https://*.adtrafficquality.google",
+  `img-src 'self' data: blob:${mediaOrigin} https://*.googlesyndication.com https://www.google.com https://*.google.com https://www.gstatic.com https://*.google-analytics.com https://www.googletagmanager.com https://*.doubleclick.net https://*.adtrafficquality.google`,
   "font-src 'self' data: https://fonts.gstatic.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   `script-src 'self' 'unsafe-inline' ${scriptHosts}`,
-  "connect-src 'self' https://formspree.io https://cdn.contentful.com https://images.ctfassets.net https://*.googlesyndication.com https://www.google.com https://*.doubleclick.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com",
+  "connect-src 'self' https://formspree.io https://*.googlesyndication.com https://www.google.com https://*.doubleclick.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com",
   "frame-src 'self' https://*.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://www.google.com https://www.googletagmanager.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com",
   "worker-src 'self' blob:",
   "report-uri /api/csp-report",
@@ -51,13 +62,24 @@ const DESIGN_CREATIVITY_ALIAS = ["design-creativity"];
 const nextConfig = {
   poweredByHeader: false,
   htmlLimitedBots: /.*/,
+  experimental: {
+    // The site and the Payload admin each have a root layout, so unmatched
+    // URLs get their 404 from src/app/global-not-found.tsx.
+    globalNotFound: true,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [640, 828, 1200],
     imageSizes: [128, 256, 384],
-    remotePatterns: [
-      { protocol: "https", hostname: "images.ctfassets.net" },
-    ],
+    remotePatterns: mediaUrl
+      ? [
+          {
+            protocol: /** @type {"http" | "https"} */ (mediaUrl.protocol.replace(":", "")),
+            hostname: mediaUrl.hostname,
+            port: mediaUrl.port,
+          },
+        ]
+      : [],
   },
   async redirects() {
     const freelancing = "/blogs/freelancing";
@@ -135,4 +157,6 @@ const nextConfig = {
   },
 };
 
-module.exports = withBundleAnalyzer(nextConfig);
+export default withPayload(withBundleAnalyzer(nextConfig), {
+  devBundleServerPackages: false,
+});

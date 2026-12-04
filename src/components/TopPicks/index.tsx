@@ -3,7 +3,7 @@ import Link from "next/link";
 import ContentContainer from "../ContentContainer";
 import { IPostData } from "@/types";
 import { formatShortDate, getPublishedDate } from "@/helper";
-import { contentfulImageUrl } from "@/lib/contentfulImage";
+import { mediaUrl } from "@/lib/media";
 
 interface IProps {
   posts: IPostData[];
@@ -22,8 +22,8 @@ const TopPicks = ({ posts }: IProps) => {
         <div className="grid gap-x-10 gap-y-8 md:grid-cols-3">
           {posts.map((post, index) => (
             <Link
-              key={post.fields.slug}
-              href={`/blogs/${post.fields.category.fields.slug}/${post.fields.slug}`}
+              key={post.slug}
+              href={`/blogs/${post.category.slug}/${post.slug}`}
               className="group flex gap-4 border-t border-line pt-5"
             >
               <span className="font-mono text-ui text-accent">
@@ -31,10 +31,10 @@ const TopPicks = ({ posts }: IProps) => {
               </span>
               <div className="flex flex-1 flex-col gap-2">
                 <p className="font-mono text-caption uppercase tracking-[0.08em] text-mute">
-                  {post.fields.category.fields.label}
+                  {post.category.label}
                 </p>
                 <h3 className="font-display text-h4 text-ink transition-colors line-clamp-2 group-hover:text-accent">
-                  {post.fields.title}
+                  {post.title}
                 </h3>
                 <p className="text-caption text-mute">
                   {formatShortDate(getPublishedDate(post))}
@@ -43,8 +43,8 @@ const TopPicks = ({ posts }: IProps) => {
               <div className="relative hidden h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-mist-soft sm:block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={contentfulImageUrl(post.fields.coverImage.fields.file.url, 160)}
-                  alt={post.fields.title}
+                  src={mediaUrl(post.coverImage, 160)}
+                  alt={post.title}
                   width={160}
                   height={160}
                   loading="lazy"

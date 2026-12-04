@@ -7,10 +7,9 @@ import HomeLatest from "@/components/home/HomeLatest";
 import HomePopularTags from "@/components/home/HomePopularTags";
 import Newsletter from "@/components/Newsletter";
 import HomeGuide from "@/components/HomeGuide";
-import contentful_client from "@/lib/contentful/client";
 import config from "@/lib/config";
 import constants from "@/constants";
-import { getPostsBySlugs } from "@/lib/posts";
+import { getPostsBySlugs, listPosts } from "@/lib/cms";
 import { DEFAULT_OG_IMAGE, pageTitle, resolvePageTitle } from "@/lib/metadata";
 import {
   faqPageSchema,
@@ -19,7 +18,6 @@ import {
   websiteSchema,
 } from "@/lib/schema";
 import { HOME_FAQS } from "@/lib/homeFaqs";
-import { IPostData } from "@/types";
 
 export const revalidate = 3600;
 
@@ -42,22 +40,18 @@ export default async function HomePage() {
   const fetchLimit = 1 + HOME_LATEST_COUNT + config.EDITOR_PICK_SLUGS.length;
 
   const [postsRes, pickedPosts, startHerePosts] = await Promise.all([
-    contentful_client.getEntries({
-      content_type: "post",
-      limit: fetchLimit,
-      order: "-sys.updatedAt",
-    }),
+    listPosts({ limit: fetchLimit }),
     getPostsBySlugs(config.EDITOR_PICK_SLUGS),
     getPostsBySlugs(config.FEATURED_POST_SLUGS),
   ]);
 
-  const posts = postsRes.items as unknown as IPostData[];
+  const { posts } = postsRes;
   const editorPickSlugs = new Set<string>(config.EDITOR_PICK_SLUGS);
 
   const featuredPost = posts[0];
   const latestPosts = posts
-    .filter((post) => post.fields.slug !== featuredPost?.fields.slug)
-    .filter((post) => !editorPickSlugs.has(post.fields.slug))
+    .filter((post) => post.slug !== featuredPost?.slug)
+    .filter((post) => !editorPickSlugs.has(post.slug))
     .slice(0, HOME_LATEST_COUNT);
 
   return (

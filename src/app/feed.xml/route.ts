@@ -1,9 +1,9 @@
-import contentful_client, {
-  REVALIDATE_LISTING,
-} from "@/lib/contentful/client";
+import { listPosts } from "@/lib/cms";
 import config from "@/lib/config";
 import { getPublishedDate } from "@/helper";
-import type { IPostData } from "@/types";
+import { absoluteUrl as absoluteMediaUrl } from "@/lib/media";
+
+const REVALIDATE_SECONDS = 3600;
 
 export const revalidate = 3600;
 export const dynamic = "force-static";
@@ -27,40 +27,42 @@ function absoluteUrl(path: string) {
   return `${config.BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-export async function GET() {
-  const response = await contentful_client.getEntries({
-    content_type: "post",
-    limit: 50,
-    order: "-sys.updatedAt",
-    include: 1,
-  });
+const mediaUrlFor = absoluteMediaUrl;
 
-  const posts = response.items as unknown as IPostData[];
+function imageType(url: string) {
+  const ext = url.split("?")[0].split(".").pop()?.toLowerCase();
+  if (ext === "webp") return "image/webp";
+  if (ext === "png") return "image/png";
+  return "image/jpeg";
+}
+
+export async function GET() {
+  const { posts } = await listPosts({ limit: 50 });
   const buildDate = toRfc822(new Date().toISOString());
 
   const items = posts
     .filter(
       (post) =>
-        post.fields?.slug &&
-        post.fields?.category?.fields?.slug &&
-        post.fields?.title
+        post.slug &&
+        post.category?.slug &&
+        post.title
     )
     .map((post) => {
-      const path = `/blogs/${post.fields.category.fields.slug}/${post.fields.slug}`;
+      const path = `/blogs/${post.category.slug}/${post.slug}`;
       const link = absoluteUrl(path);
       const pubDate = toRfc822(getPublishedDate(post));
-      const cover = post.fields.coverImage?.fields?.file?.url;
+      const cover = post.coverImage ? mediaUrlFor(post.coverImage.url) : "";
       const enclosure = cover
-        ? `\n      <enclosure url="${escapeXml(absoluteUrl(cover))}" type="image/jpeg" />`
+        ? `\n      <enclosure url="${escapeXml(cover)}" type="${imageType(cover)}" />`
         : "";
 
       return `    <item>
-      <title>${escapeXml(post.fields.title)}</title>
+      <title>${escapeXml(post.title)}</title>
       <link>${escapeXml(link)}</link>
       <guid isPermaLink="true">${escapeXml(link)}</guid>
       <pubDate>${pubDate}</pubDate>
-      <description>${escapeXml(post.fields.excerpt || "")}</description>
-      <category>${escapeXml(post.fields.category.fields.label)}</category>${enclosure}
+      <description>${escapeXml(post.excerpt || "")}</description>
+      <category>${escapeXml(post.category.label)}</category>${enclosure}
     </item>`;
     })
     .join("\n");
@@ -81,7 +83,7 @@ ${items}
   return new Response(xml, {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
-      "Cache-Control": `public, s-maxage=${REVALIDATE_LISTING}, stale-while-revalidate`,
+      "Cache-Control": `public, s-maxage=${REVALIDATE_SECONDS}, stale-while-revalidate`,
     },
   });
 }

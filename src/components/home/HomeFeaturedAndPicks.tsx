@@ -2,10 +2,10 @@ import Link from "next/link";
 import CoverImage from "@/components/CoverImage";
 import { IPostData } from "@/types";
 import { formatLongDate, formatShortDate, getPublishedDate } from "@/helper";
-import { contentfulImageUrl } from "@/lib/contentfulImage";
+import { mediaUrl } from "@/lib/media";
 
 function postHref(post: IPostData) {
-  return `/blogs/${post.fields.category.fields.slug}/${post.fields.slug}`;
+  return `/blogs/${post.category.slug}/${post.slug}`;
 }
 
 interface Props {
@@ -31,11 +31,8 @@ const HomeFeaturedAndPicks = ({ featured, picks }: Props) => {
             >
               <div className="relative aspect-video w-full overflow-hidden bg-mist-soft">
                 <CoverImage
-                  src={contentfulImageUrl(
-                    featured.fields.coverImage.fields.file.url,
-                    1200,
-                  )}
-                  alt={featured.fields.title}
+                  src={mediaUrl(featured.coverImage, 1200)}
+                  alt={featured.title}
                   width={1200}
                   height={675}
                   fetchPriority="high"
@@ -44,13 +41,13 @@ const HomeFeaturedAndPicks = ({ featured, picks }: Props) => {
               </div>
               <div className="flex flex-1 flex-col p-5 sm:p-6">
                 <p className="home-eyebrow">
-                  Featured · {featured.fields.category.fields.label}
+                  Featured · {featured.category.label}
                 </p>
                 <h3 className="home-pc-t mt-3 font-display text-[20px] font-bold leading-snug text-ink md:text-[24px]">
-                  {featured.fields.title}
+                  {featured.title}
                 </h3>
                 <p className="home-body mt-3 text-[16px] leading-relaxed md:text-[18px]">
-                  {featured.fields.excerpt}
+                  {featured.excerpt}
                 </p>
                 <div className="mt-auto flex items-center justify-between gap-3 pt-5">
                   <p className="home-mute text-[14px] tabular-nums">
@@ -70,7 +67,7 @@ const HomeFeaturedAndPicks = ({ featured, picks }: Props) => {
               </h3>
               <ol className="mt-3 m-0 flex list-none flex-col gap-3 lg:h-[calc(100%-2rem)]">
                 {picks.map((post, index) => (
-                  <li key={post.fields.slug} className="m-0 list-none lg:flex-1">
+                  <li key={post.slug} className="m-0 list-none lg:flex-1">
                     <Link
                       href={postHref(post)}
                       className="home-pc group flex h-full min-h-[88px] flex-row items-center gap-4 rounded-xl p-3"
@@ -83,11 +80,8 @@ const HomeFeaturedAndPicks = ({ featured, picks }: Props) => {
                       </span>
                       <span className="relative block aspect-video w-24 flex-none overflow-hidden rounded-lg bg-mist-soft sm:w-28">
                         <CoverImage
-                          src={contentfulImageUrl(
-                            post.fields.coverImage.fields.file.url,
-                            800,
-                          )}
-                          alt={post.fields.title}
+                          src={mediaUrl(post.coverImage, 800)}
+                          alt={post.title}
                           width={800}
                           height={450}
                           loading="lazy"
@@ -96,10 +90,10 @@ const HomeFeaturedAndPicks = ({ featured, picks }: Props) => {
                       </span>
                       <span className="min-w-0">
                         <span className="home-eyebrow block">
-                          {post.fields.category.fields.label}
+                          {post.category.label}
                         </span>
                         <h4 className="home-pc-t mt-1 font-display text-[18px] font-semibold leading-snug text-ink md:text-[20px]">
-                          {post.fields.title}
+                          {post.title}
                         </h4>
                         <span className="home-mute mt-1 block text-[14px] tabular-nums">
                           {formatShortDate(getPublishedDate(post))}

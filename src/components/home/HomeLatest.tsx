@@ -25,7 +25,7 @@ const HomeLatest = ({ posts }: Props) => {
         </div>
         <ul className="mt-8 m-0 grid list-none gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
-            <li key={post.fields.slug} className="m-0 h-full list-none">
+            <li key={post.slug} className="m-0 h-full list-none">
               <HomePostCard post={post} />
             </li>
           ))}

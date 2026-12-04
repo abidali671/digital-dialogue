@@ -1,4 +1,4 @@
-import type { Document } from "@contentful/rich-text-types";
+import type { RichTextDocument } from "@/types";
 
 function shuffleArray(array: any[]) {
   for (let i = array.length - 1; i > 0; i--) {
@@ -8,18 +8,18 @@ function shuffleArray(array: any[]) {
   return array;
 }
 
-/** Rough reading time in minutes for a Contentful rich text document. */
-function getReadingTime(document?: Document) {
+/** Rough reading time in minutes for a Lexical rich text document. */
+function getReadingTime(document?: RichTextDocument) {
   if (!document) return 1;
 
   const collectText = (node: any): string => {
-    if (typeof node?.value === "string") return node.value;
-    if (Array.isArray(node?.content))
-      return node.content.map(collectText).join(" ");
+    if (typeof node?.text === "string") return node.text;
+    if (Array.isArray(node?.children))
+      return node.children.map(collectText).join(" ");
     return "";
   };
 
-  const words = collectText(document).trim().split(/\s+/).filter(Boolean)
+  const words = collectText(document.root).trim().split(/\s+/).filter(Boolean)
     .length;
 
   return Math.max(1, Math.round(words / 200));
@@ -51,17 +51,12 @@ function formatShortDate(iso: string) {
   });
 }
 
-/** Prefer Contentful publishDate, then the entry's publishedAt. */
+/** The publishDate field, else when the post was created. */
 function getPublishedDate(post: {
-  sys: { createdAt: string; updatedAt: string; publishedAt?: string };
-  fields?: { publishDate?: string };
+  createdAt: string;
+  publishDate?: string | null;
 }) {
-  return (
-    post.fields?.publishDate ||
-    post.sys.publishedAt ||
-    post.sys.updatedAt ||
-    post.sys.createdAt
-  );
+  return post.publishDate || post.createdAt;
 }
 
 /** Calendar day in UTC, e.g. 2026-10-05 */

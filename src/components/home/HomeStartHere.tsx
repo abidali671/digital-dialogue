@@ -26,9 +26,9 @@ const HomeStartHere = ({ posts }: Props) => {
           </div>
           <ol className="m-0 list-none divide-y divide-line border-y border-line self-start">
             {posts.map((post, index) => (
-              <li key={post.fields.slug} className="m-0 list-none">
+              <li key={post.slug} className="m-0 list-none">
                 <Link
-                  href={`/blogs/${post.fields.category.fields.slug}/${post.fields.slug}`}
+                  href={`/blogs/${post.category.slug}/${post.slug}`}
                   className="group flex min-h-[var(--control-h)] items-center gap-4 py-1 pr-1 text-[16px] font-semibold text-ink hover:text-[#115e59]"
                 >
                   <span
@@ -38,7 +38,7 @@ const HomeStartHere = ({ posts }: Props) => {
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <span className="flex-1 underline-offset-4 group-hover:underline">
-                    {post.fields.title}
+                    {post.title}
                   </span>
                   <span aria-hidden="true" className="flex-none text-[#0f766e]">
                     →

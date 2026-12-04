@@ -7,7 +7,7 @@ interface ICategoryProps {
 }
 
 const Category = ({ data }: ICategoryProps) => {
-  const { label, slug } = data.fields;
+  const { label, slug } = data;
 
   return (
     <Link

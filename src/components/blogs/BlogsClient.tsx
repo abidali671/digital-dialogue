@@ -23,7 +23,7 @@ function CategoryLinks({ categories }: { categories: ICategoryData[] }) {
   return (
     <>
       {categories.map((category, index) => {
-        const { label, slug } = category.fields;
+        const { label, slug } = category;
         const isLast = index === categories.length - 1;
         const isSecondLast = index === categories.length - 2;
 
@@ -76,7 +76,7 @@ const BlogsClient = ({
           <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-10 lg:grid-cols-3">
             {posts.map((post, index) => (
               <PostCard
-                key={post.fields.slug}
+                key={post.slug}
                 data={post}
                 priority={index === 0}
               />
