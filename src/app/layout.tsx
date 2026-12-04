@@ -6,6 +6,12 @@ import GoogleAnalytics from "@/components/GoogleAnalytics";
 import config from "@/lib/config";
 import { DEFAULT_OG_IMAGE } from "@/lib/metadata";
 import "@/styles/global.css";
+import "@/styles/components/container.css";
+import "@/styles/components/post-card.css";
+import "@/styles/pages/blog-detail.css";
+import "@/styles/pages/fee-calculator.css";
+import "@/styles/pages/home.css";
+import "@/styles/base.css";
 
 export const revalidate = 3600;
 

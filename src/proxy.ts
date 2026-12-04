@@ -4,13 +4,13 @@ import { GONE_PATHS, PERMANENT_REDIRECTS } from "./lib/removed-urls";
 
 /**
  * Exact removed paths from the 11 Nov 2026 audit.
- * next.config redirects cannot return 410, and they run before middleware,
+ * next.config redirects cannot return 410, and they run before this proxy,
  * so these addresses are listed here instead of as redirect sources.
  * A path that is not in the set falls through, including future tags and posts.
  */
 const gonePaths = new Set<string>(GONE_PATHS);
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (gonePaths.has(pathname)) {

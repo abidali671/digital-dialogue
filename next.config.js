@@ -61,7 +61,7 @@ const nextConfig = {
   },
   async redirects() {
     const freelancing = "/blogs/freelancing";
-    // Permanent is 308. These rules run before middleware, so gone URLs
+    // Permanent is 308. These rules run before src/proxy.ts, so gone URLs
     // must not be listed here or they would never reach the 410 response.
     const aliasRedirects = DESIGN_CREATIVITY_ALIAS.flatMap((slug) => [
       {

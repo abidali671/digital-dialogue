@@ -200,7 +200,7 @@ async function fetchAllBlogPaths(): Promise<string[]> {
 }
 
 async function revalidateAll() {
-  revalidateTag(CONTENTFUL_CACHE_TAG);
+  revalidateTag(CONTENTFUL_CACHE_TAG, { expire: 0 });
 
   const blogPaths = await fetchAllBlogPaths();
   const paths = [...STATIC_PATHS, ...blogPaths];
@@ -223,7 +223,7 @@ async function revalidateAll() {
 function revalidateOne(path: string) {
   // Must clear the Contentful fetch tag too — path-only purge used to rebuild
   // the page from a still-cached Delivery response (up to REVALIDATE_DETAIL).
-  revalidateTag(CONTENTFUL_CACHE_TAG);
+  revalidateTag(CONTENTFUL_CACHE_TAG, { expire: 0 });
   revalidatePath(path);
   return NextResponse.json({
     revalidated: true,
