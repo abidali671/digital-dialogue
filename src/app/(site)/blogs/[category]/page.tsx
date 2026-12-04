@@ -14,6 +14,8 @@ import {
 import { DEFAULT_OG_IMAGE, pageTitle, resolvePageTitle, withPageMetaDescription } from "@/lib/metadata";
 import { ICategoryData, IPostData } from "@/types";
 
+// No loading.tsx on this segment or its parents. A loading boundary
+// flushes HTTP 200 before notFound() can set the status.
 export const revalidate = 3600;
 
 type PageProps = {

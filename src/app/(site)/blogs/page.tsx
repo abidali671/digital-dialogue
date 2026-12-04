@@ -18,6 +18,8 @@ import {
 } from "@/lib/metadata";
 import { IPostData } from "@/types";
 
+// No loading.tsx on this segment. It would also wrap nested category
+// and article routes and force their not-found responses to stay HTTP 200.
 export const revalidate = 3600;
 
 type PageProps = {

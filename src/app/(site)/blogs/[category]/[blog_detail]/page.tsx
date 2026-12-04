@@ -35,6 +35,8 @@ import HomeToolTeasers from "@/components/home/HomeToolTeasers";
 import { HomePostCard } from "@/components/home/HomePostCard";
 import Newsletter from "@/components/Newsletter";
 
+// No loading.tsx on this segment or its parents. A loading boundary
+// flushes HTTP 200 before notFound() can set the status.
 export const revalidate = 3600;
 
 type PageProps = {
