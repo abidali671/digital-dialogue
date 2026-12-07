@@ -7,7 +7,7 @@ import CoverImage from "@/components/CoverImage";
 import FaqSection from "@/components/tools/FaqSection";
 import { cache } from "react";
 import { getPost, listPosts } from "@/lib/cms";
-import { absoluteUrl, mediaUrl } from "@/lib/media";
+import { absoluteUrl } from "@/lib/media";
 import { IFaq } from "@/types";
 import Image from "next/image";
 import Link from "next/link";
@@ -283,10 +283,11 @@ export default async function BlogDetailPage(props: PageProps) {
 
             <figure className="mt-8 overflow-hidden rounded-xl border border-line bg-mist-soft">
               <CoverImage
-                src={mediaUrl(coverImage, 1200)}
+                src={coverImage.url}
                 alt={title}
                 width={1200}
                 height={630}
+                sizes="(min-width: 1024px) 760px, 100vw"
                 fetchPriority="high"
                 className="aspect-[1200/630] h-auto w-full object-cover"
               />

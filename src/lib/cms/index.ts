@@ -8,7 +8,7 @@ import { unstable_cache } from "next/cache";
 import { getPayload, type Where } from "payload";
 import config from "@payload-config";
 import type { Category, Media, Post } from "@/payload-types";
-import type { ICategoryData, IImage, IPostData, ImageSizeName } from "@/types";
+import type { ICategoryData, IImage, IPostData } from "@/types";
 import { CMS_CACHE_TAG } from "./revalidate";
 
 const REVALIDATE_SECONDS = 3600;
@@ -42,19 +42,11 @@ function toCategory(doc: Category): ICategoryData {
 
 function toImage(doc: Media): IImage | null {
   if (!doc.url) return null;
-  const sizes: IImage["sizes"] = {};
-  for (const name of ["thumbnail", "card", "hero"] as ImageSizeName[]) {
-    const size = doc.sizes?.[name];
-    if (size?.url && size.width && size.height) {
-      sizes[name] = { url: size.url, width: size.width, height: size.height };
-    }
-  }
   return {
     url: doc.url,
     alt: doc.alt,
     width: doc.width ?? 1200,
     height: doc.height ?? 630,
-    sizes,
   };
 }
 

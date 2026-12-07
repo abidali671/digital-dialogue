@@ -1,9 +1,9 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import ContentContainer from "../ContentContainer";
 import { IPostData } from "@/types";
 import { formatShortDate, getPublishedDate } from "@/helper";
-import { mediaUrl } from "@/lib/media";
 
 interface IProps {
   posts: IPostData[];
@@ -41,14 +41,14 @@ const TopPicks = ({ posts }: IProps) => {
                 </p>
               </div>
               <div className="relative hidden h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-mist-soft sm:block">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={mediaUrl(post.coverImage, 160)}
+                <Image
+                  src={post.coverImage.url}
                   alt={post.title}
                   width={160}
                   height={160}
+                  // 80px square cropped from a 16:9 photo
+                  sizes="142px"
                   loading="lazy"
-                  decoding="async"
                   className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
                 />
               </div>

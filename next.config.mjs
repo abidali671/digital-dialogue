@@ -71,6 +71,8 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [640, 828, 1200],
     imageSizes: [128, 256, 384],
+    // Keep resized copies for a day, so the server does not redo them every few hours.
+    minimumCacheTTL: 86400,
     remotePatterns: mediaUrl
       ? [
           {

@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 
 type Props = {
   src: string;
   alt: string;
   width: number;
   height: number;
+  /** Displayed width per breakpoint, so the browser picks the smallest file that fits. */
+  sizes: string;
   className?: string;
   loading?: "eager" | "lazy";
   fetchPriority?: "high" | "low" | "auto";
@@ -18,8 +21,9 @@ export default function CoverImage({
   alt,
   width,
   height,
+  sizes,
   className,
-  loading,
+  loading = "eager",
   fetchPriority,
 }: Props) {
   const [failed, setFailed] = useState(false);
@@ -33,15 +37,14 @@ export default function CoverImage({
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
+    <Image
       src={src}
       alt={alt}
       width={width}
       height={height}
+      sizes={sizes}
       loading={loading}
       fetchPriority={fetchPriority}
-      decoding="async"
       onError={() => setFailed(true)}
       className={className}
     />

@@ -2,7 +2,6 @@ import Link from "next/link";
 import CoverImage from "@/components/CoverImage";
 import { IPostData } from "@/types";
 import { formatLongDate, formatShortDate, getPublishedDate } from "@/helper";
-import { mediaUrl } from "@/lib/media";
 
 function postHref(post: IPostData) {
   return `/blogs/${post.category.slug}/${post.slug}`;
@@ -31,10 +30,11 @@ const HomeFeaturedAndPicks = ({ featured, picks }: Props) => {
             >
               <div className="relative aspect-video w-full overflow-hidden bg-mist-soft">
                 <CoverImage
-                  src={mediaUrl(featured.coverImage, 1200)}
+                  src={featured.coverImage.url}
                   alt={featured.title}
                   width={1200}
                   height={675}
+                  sizes="(min-width: 1024px) 680px, 100vw"
                   fetchPriority="high"
                   className="h-full w-full object-cover"
                 />
@@ -80,10 +80,11 @@ const HomeFeaturedAndPicks = ({ featured, picks }: Props) => {
                       </span>
                       <span className="relative block aspect-video w-24 flex-none overflow-hidden rounded-lg bg-mist-soft sm:w-28">
                         <CoverImage
-                          src={mediaUrl(post.coverImage, 800)}
+                          src={post.coverImage.url}
                           alt={post.title}
                           width={800}
                           height={450}
+                          sizes="112px"
                           loading="lazy"
                           className="h-full w-full object-cover"
                         />

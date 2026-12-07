@@ -11,21 +11,12 @@ export interface ICategoryData {
   updatedAt: string;
 }
 
-export type ImageSizeName = "thumbnail" | "card" | "hero";
-
-export interface IImageSize {
-  url: string;
-  width: number;
-  height: number;
-}
-
 export interface IImage {
   /** Absolute (bucket) URL, or a site path like /api/media/file/x.webp. */
   url: string;
   alt: string;
   width: number;
   height: number;
-  sizes: Partial<Record<ImageSizeName, IImageSize>>;
 }
 
 export interface IKeywordTag {

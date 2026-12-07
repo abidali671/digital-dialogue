@@ -1,8 +1,8 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { IPostData } from "@/types";
 import { formatLongDate, getPublishedDate } from "@/helper";
-import { mediaUrl } from "@/lib/media";
 
 interface CardPropsT {
   data: IPostData;
@@ -19,14 +19,13 @@ const PostCard = ({ data, priority = false }: CardPropsT) => {
       className="post-card-root"
     >
       <div className="post-card-cover-wrapper">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={mediaUrl(coverImage, 800)}
+        <Image
+          src={coverImage.url}
           alt={title}
           width={800}
           height={450}
+          sizes="(min-width: 1024px) 384px, (min-width: 640px) 50vw, 100vw"
           loading={priority ? "eager" : "lazy"}
-          decoding="async"
         />
       </div>
       <div className="post-card-content-wrapper">

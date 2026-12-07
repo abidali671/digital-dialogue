@@ -2,7 +2,6 @@ import Link from "next/link";
 import CoverImage from "@/components/CoverImage";
 import { IPostData } from "@/types";
 import { formatLongDate, getPublishedDate } from "@/helper";
-import { mediaUrl } from "@/lib/media";
 
 function postHref(post: IPostData) {
   return `/blogs/${post.category.slug}/${post.slug}`;
@@ -19,10 +18,11 @@ export function HomePostCard({
     <Link href={postHref(post)} className="home-pc group">
       <div className="relative aspect-video w-full overflow-hidden bg-mist-soft">
         <CoverImage
-          src={mediaUrl(post.coverImage, 800)}
+          src={post.coverImage.url}
           alt={post.title}
           width={800}
           height={450}
+          sizes="(min-width: 1024px) 384px, (min-width: 640px) 50vw, 100vw"
           loading={priority ? "eager" : "lazy"}
           className="h-full w-full object-cover"
         />
@@ -60,10 +60,11 @@ export function BlogsFeaturedCard({ post }: { post: IPostData }) {
       >
         <div className="relative aspect-video w-full overflow-hidden bg-mist-soft">
           <CoverImage
-            src={mediaUrl(post.coverImage, 1200)}
+            src={post.coverImage.url}
             alt={post.title}
             width={1200}
             height={675}
+            sizes="(min-width: 1024px) 640px, 100vw"
             fetchPriority="high"
             className="h-full w-full object-cover"
           />
