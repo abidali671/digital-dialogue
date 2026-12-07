@@ -7,8 +7,9 @@
  * Reads CONTENTFUL_SPACE_ID, CONTENTFUL_DELIVERY_ACCESS_TOKEN and
  * CONTENTFUL_ENVIRONMENT, plus the usual Payload env (DATABASE_URL, S3_*).
  *
- * Safe to run more than once: categories, media and posts are matched on their
- * Contentful id and updated in place. Contentful itself is only read.
+ * Categories, media and posts are matched on their Contentful id, so a re-run adds
+ * no duplicates. It does overwrite imported posts and categories with the Contentful
+ * version, so do not re-run after editing them in Payload. Contentful is only read.
  */
 import { getPayload, type Payload } from "payload";
 import { sql } from "@payloadcms/db-postgres";
@@ -274,7 +275,11 @@ function toLexical(document: CtfNode | undefined, where: string) {
 // ---------------------------------------------------------------------------
 // Payload writes
 
-const context = { disableRevalidate: true };
+/**
+ * A new object for every call. The S3 plugin stores a "skip upload" flag on the
+ * context it is given, so a shared object silently drops every file after the first.
+ */
+const newContext = () => ({ disableRevalidate: true });
 
 async function findByContentfulId(payload: Payload, collection: "categories" | "media" | "posts", id: string) {
   const { docs } = await payload.find({
@@ -304,8 +309,8 @@ async function upsertCategory(payload: Payload, entry: CtfCategory) {
   };
   const existing = await findByContentfulId(payload, "categories", entry.sys.id);
   const doc = existing
-    ? await payload.update({ collection: "categories", id: existing.id, data, context })
-    : await payload.create({ collection: "categories", data, context });
+    ? await payload.update({ collection: "categories", id: existing.id, data, context: newContext() })
+    : await payload.create({ collection: "categories", data, context: newContext() });
   await restoreTimestamps(payload, "categories", doc.id, entry.sys);
   return doc.id;
 }
@@ -327,7 +332,7 @@ async function upsertMedia(payload: Payload, asset: CtfAsset) {
       contentfulId: asset.sys.id,
     },
     file: { data, mimetype: file.contentType, name: file.fileName, size: data.length },
-    context,
+    context: newContext(),
   });
   return doc.id;
 }
@@ -422,8 +427,8 @@ async function main() {
 
       const existing = await findByContentfulId(payload, "posts", post.sys.id);
       const doc = existing
-        ? await payload.update({ collection: "posts", id: existing.id, data, draft: false, context })
-        : await payload.create({ collection: "posts", data, draft: false, context });
+        ? await payload.update({ collection: "posts", id: existing.id, data, draft: false, context: newContext() })
+        : await payload.create({ collection: "posts", data, draft: false, context: newContext() });
       await restoreTimestamps(payload, "posts", doc.id, post.sys);
       if (existing) updated += 1;
       else created += 1;

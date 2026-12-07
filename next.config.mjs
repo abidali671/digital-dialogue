@@ -7,7 +7,7 @@ const withBundleAnalyzer = bundleAnalyzer({
 });
 
 /**
- * Public origin of the Payload media bucket (MinIO on Coolify), when files are
+ * Public origin of the Payload media bucket, when files are
  * served straight from it. Without S3_PUBLIC_URL, Payload serves media from
  * /api/media/file on this site, which 'self' already allows.
  */

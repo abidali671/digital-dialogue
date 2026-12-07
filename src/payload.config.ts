@@ -52,10 +52,12 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
-    // Uploads go to S3-compatible storage (MinIO on Coolify) when configured.
-    // Without S3_BUCKET they are written to ./media, which suits local development.
+    // Uploads go to S3-compatible storage when S3_BUCKET is set. Otherwise they are
+    // written to ./media, a persistent mount in production (docs/server-setup.md).
     s3Storage({
       enabled: Boolean(process.env.S3_BUCKET),
+      // Same database columns with and without S3, so one set of migrations fits both.
+      alwaysInsertFields: true,
       collections: {
         media: mediaPublicUrl
           ? {
@@ -69,7 +71,7 @@ export default buildConfig({
       config: {
         endpoint: process.env.S3_ENDPOINT || undefined,
         region: process.env.S3_REGION || "us-east-1",
-        // MinIO serves buckets by path, not by subdomain.
+        // Self-hosted S3 servers serve buckets by path, not by subdomain.
         forcePathStyle: true,
         credentials: {
           accessKeyId: process.env.S3_ACCESS_KEY_ID || "",
