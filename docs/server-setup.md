@@ -5,28 +5,53 @@ How to move digitaldialogue.pk from Contentful to Payload. Follow the steps in o
 | Part | Where it lives |
 |---|---|
 | Website and admin (`/admin`) | One Next.js app on your Coolify server |
-| Posts, categories, users | Postgres on Neon |
+| Posts, categories, users | A PostgreSQL database on the same Coolify server |
 | Images | A folder on your server, mounted into the app |
 
 Replace these placeholders as you go:
 
 - `YOUR_SERVER_IP`: the Coolify server's IP address
+- `DB_CONTAINER`: the database's container name (step 1.4)
 - `staging.digitaldialogue.pk`: any subdomain you want to test on
 
-You need: a Neon account, access to Coolify, SSH access to the server, DNS access for the domain, and this repo on your computer with Node 22 or 24.
+You need: access to Coolify, SSH access to the server, DNS access for the domain, and this repo on your computer with Node 22 or 24.
 
 Commands marked **computer** are for PowerShell in the project folder. Commands marked **server** run over SSH.
 
 ---
 
-## 1. Create the Neon database
+## 1. Create the database in Coolify
 
-1. In Neon, create a project. Pick the region closest to your server.
-2. Click **Connect**. Copy two connection strings using the **Connection pooling** toggle:
-   - Toggle **off**: the **direct** string. Used from your computer in steps 2 and 3.
-   - Toggle **on**: the **pooled** string, with `-pooler` in the hostname. Used by Coolify.
+1. Open the project, click **New Resource**, and choose **PostgreSQL** under **Databases**. Do not choose a service with "Neon" in its name.
+2. Pick your server and its default destination (network). Remember the destination: the app in step 6 must use the same one. Choose **PostgreSQL 17**.
+3. Set **Initial database** to `digital_dialogue`, with no spaces. Keep the generated password, and leave **Public access** off and **Port mappings** empty. Save, then click **Start**.
+4. Copy **Postgres URL (internal)**. It looks like this:
 
-Both contain the database password. Do not commit them or paste them into chat.
+   ```text
+   postgres://postgres:PASSWORD@DB_CONTAINER:5432/digital_dialogue
+   ```
+
+   The part between `@` and `:5432` is `DB_CONTAINER`. The app will use this URL as it is.
+
+The URL contains the database password. Do not commit it or paste it into chat.
+
+### Connect from your computer
+
+The database is closed to the internet. Your computer reaches it through an SSH tunnel.
+
+1. **Server:** get the database's address inside Docker.
+
+   ```bash
+   docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' DB_CONTAINER
+   ```
+
+2. **Computer:** open the tunnel in a separate PowerShell window, with that address in place of `DB_ADDRESS`. Use your own SSH user if it is not `root`.
+
+   ```powershell
+   ssh -N -L 5433:DB_ADDRESS:5432 root@YOUR_SERVER_IP
+   ```
+
+   It prints nothing while it works. **Keep this window open during steps 2 to 4.** The address can change when the database restarts, so look it up again if the tunnel stops working.
 
 ## 2. Create the tables
 
@@ -46,9 +71,11 @@ Both contain the database password. Do not commit them or paste them into chat.
 3. Add these lines to `.env`. Keep the `CONTENTFUL_*` lines that are already there; the import needs them.
 
    ```env
-   DATABASE_URL=<direct string from step 1>
+   DATABASE_URL=postgres://postgres:PASSWORD@localhost:5433/digital_dialogue
    PAYLOAD_SECRET=<secret you just generated>
    ```
+
+   `DATABASE_URL` is the internal URL with `DB_CONTAINER:5432` replaced by `localhost:5433`.
 
 4. Create the tables.
 
@@ -76,7 +103,7 @@ Both contain the database password. Do not commit them or paste them into chat.
    npm run migrate:contentful
    ```
 
-   **Check:** it ends with `0 failed`. There is now a `media` folder in the project with about four files per post.
+   **Check:** it ends with `0 failed`. There is now a `media` folder in the project with one image file per post.
 
 Contentful is only read, never changed.
 
@@ -89,7 +116,7 @@ Do this before the app is online. Until the first user exists, **anyone** who op
 3. Check that the posts are listed, and that <http://localhost:3000/blogs> shows them with images.
 4. Stop the server with `Ctrl+C`.
 
-The user is saved in Neon, so the same login works on the server.
+The user is saved in the server's database, so the same login works online. You can close the tunnel now.
 
 ## 5. Copy the images to the server
 
@@ -113,7 +140,9 @@ The user is saved in Neon, so the same login works on the server.
 
 **Check:** the number matches `(Get-ChildItem media).Count` on your computer.
 
-## 6. Create a staging app in Coolify
+## 6. Create the app in Coolify
+
+Add a second resource to the project, next to the database. The app runs on a test address first and moves to the real domain in step 8.
 
 1. **DNS:** add an `A` record for `staging` pointing to `YOUR_SERVER_IP`.
 2. **Computer:** push the branch.
@@ -122,27 +151,36 @@ The user is saved in Neon, so the same login works on the server.
    git push -u origin feat/payload-cms
    ```
 
-3. **Coolify:** add a new application from this repository with:
+3. **Coolify:** open the project, click **New Resource**, and choose **Public Repository**. Pick the **same server and destination as the database**, paste this address and click **Check repository**:
+
+   ```text
+   https://github.com/abidali671/digital-dialogue/tree/feat/payload-cms
+   ```
+
+   Then set:
 
    | Setting | Value |
    |---|---|
    | Branch | `feat/payload-cms` |
-   | Build strategy / build pack | Nixpacks |
-   | Ports Exposes | `3000` |
+   | Build pack | Nixpacks |
+   | Port / Ports Exposes | `3000` |
    | Domain | `https://staging.digitaldialogue.pk` |
 
    Use `https://`. The site's security headers make browsers upgrade every request to HTTPS, so a plain `http://` address will look broken.
+
+   Do not deploy yet. If Coolify starts a deployment by itself, let it fail and carry on.
 
 4. Add the environment variables. Keep the defaults, so each one is available both during the build and in the container:
 
    | Variable | Value |
    |---|---|
-   | `DATABASE_URL` | The **pooled** string from step 1 |
+   | `DATABASE_URL` | The **internal** URL from step 1.4, not the `localhost` one |
    | `PAYLOAD_SECRET` | The same secret as in step 2 |
    | `REVALIDATE_SECRET` | The value from your `.env` |
    | `NIXPACKS_NODE_VERSION` | `22` |
 
-   - The build reads posts from the database, so `DATABASE_URL` must be available during the build.
+   - The build reads posts from the database, so `DATABASE_URL` must be available during the build and the database must be running.
+   - Do not use a separate build server for this app. It cannot reach the internal URL.
    - If Coolify offers **Docker BuildKit secrets** under **Build secrets**, turn it on. It keeps the database password out of the image.
    - Do not add `NODE_ENV`. Set during the build, it can skip packages the build needs.
    - Leave every `S3_*` variable out.
@@ -167,9 +205,9 @@ ls media | wc -l
 
 `pwd` should print `/app`, and the count should match step 5. If `pwd` prints another folder, change the Destination Directory to `<that folder>/media` and redeploy.
 
-## 7. Test staging
+## 7. Test the app
 
-Staging and the live site will share the same database and images, so anything you publish here will also be on the live site later. Use a test post and delete it afterwards.
+The test address uses the same database and images the live site will use, so anything you publish here will be on the live site later. Use a test post and delete it afterwards.
 
 - [ ] Home page, `/blogs` and a few articles open, with images
 - [ ] An article with a table and one with a numbered list look right
@@ -179,14 +217,14 @@ Staging and the live site will share the same database and images, so anything y
 - [ ] You can log in at `/admin`
 - [ ] Create a post with a new cover image and save it as a draft: it is **not** on the site
 - [ ] Publish it: it appears on `/blogs` straight away
-- [ ] **Redeploy** staging: the new image still loads (this proves the mount works)
+- [ ] **Redeploy** the app: the new image still loads (this proves the mount works)
 - [ ] Delete the test post and its image
 
 ## 8. Go live
 
 1. Stop publishing in Contentful.
 
-2. If you published in Contentful after step 3, repeat the import on your **computer** and copy the images again:
+2. If you published in Contentful after step 3, open the tunnel again (step 1), repeat the import on your **computer** and copy the images again:
 
    ```powershell
    npm run migrate:contentful
@@ -195,9 +233,13 @@ Staging and the live site will share the same database and images, so anything y
 
    > **The import overwrites imported posts with the Contentful version.** If you have already edited those posts in Payload, the edits are lost. In that case skip this and add the new posts by hand in `/admin`.
 
-3. Open the **existing live app** in Coolify. Add the same environment variables (step 6.4) and the same Directory Mount (step 6.5). Leave the `CONTENTFUL_*` variables in place for now, because a rollback needs them. Do not deploy yet.
+3. Find where the current live site runs. Run `nslookup www.digitaldialogue.pk` and compare the address with `YOUR_SERVER_IP`. Turn off automatic deployment on the old app, so that merging in step 8.7 does not change it. **Keep the old app**; it is your rollback.
 
-4. Merge `feat/payload-cms` into `main` on GitHub. If the live app does not deploy by itself, click **Deploy**.
+4. Move the domain to the new app:
+   - **Same address:** remove `digitaldialogue.pk` and `www.digitaldialogue.pk` from the old app, then set the new app's domains to `https://www.digitaldialogue.pk,https://digitaldialogue.pk`. If the old app is not in Coolify, stop and work out what serves the domain first, because two web servers cannot share ports 80 and 443.
+   - **Different address:** set the same domains on the new app, then change the DNS records for `digitaldialogue.pk` and `www` to `YOUR_SERVER_IP`. Visitors move over as DNS updates.
+
+   Redeploy the new app after changing its domains.
 
 5. **Computer:** clear the cache once the deployment finishes.
 
@@ -209,23 +251,29 @@ Staging and the live site will share the same database and images, so anything y
 
 6. Go through the step 7 list again on <https://www.digitaldialogue.pk>.
 
+7. When everything works, merge `feat/payload-cms` into `main` on GitHub, change the new app's branch to `main` in Coolify, and redeploy.
+
+   A public repository does not deploy by itself when you push. Click **Deploy** after each change, or set up a webhook in Coolify.
+
 ### If something goes wrong
 
-In Coolify, open the live app and roll back to the previous deployment, or revert the merge on GitHub and deploy again. The old version reads from Contentful, which still has all your posts.
+Give the domain back to the old app (undo step 8.4) and redeploy it. It reads from Contentful, which still has all your posts.
 
 ## 9. After go-live
 
-- **Delete the staging app** and its DNS record. Each app has its own cache, so a post published from staging's admin can take up to an hour to appear on the live site. Do not delete `/srv/digital-dialogue/media`: the live site uses it.
+- **Never delete the Directory Mount or the app without a backup of the images.** Coolify's delete dialog can remove `/srv/digital-dialogue/media` and everything in it. Read every checkbox.
+- **Remove the `staging` DNS record.** The app no longer uses it.
 - **Do not run the import again.** It would overwrite your edits.
-- **Put your local `.env` somewhere safe from mistakes.** It points at the live database, so `npm run dev` on your computer edits live content. For development, create a separate Neon branch and use its connection string.
-- **Back up the images.** Neon only holds the text. On the **server**:
+- **Be careful with your local `.env`.** While the tunnel is open, `npm run dev` on your computer edits live content. For development, use a separate database.
+- **Back up the database.** In Coolify, open the database, then **Backups**, and add a `daily` schedule. Click **Back up now** and check that it says **Success**. Backups are stored on the same server by default, so also turn on S3 storage for the schedule. Otherwise losing the server loses the posts and their backups together.
+- **Back up the images.** The database only holds the text. On the **server**:
 
   ```bash
   tar czf /root/dd-media-$(date +%F).tar.gz -C /srv/digital-dialogue media
   ```
 
   Copy the file off the server, and repeat regularly.
-- **After a few weeks without problems**, remove the `CONTENTFUL_*` variables and close the Contentful space.
+- **After a few weeks without problems**, delete the old app and close the Contentful space.
 
 ---
 
@@ -233,8 +281,9 @@ In Coolify, open the live app and roll back to the previous deployment, or rever
 
 | Problem | Likely cause and fix |
 |---|---|
-| Build fails with a database connection error | `DATABASE_URL` is missing or not available during the build. Fix it and redeploy. |
-| Build succeeds but the blog is empty | The app uses a different database from the one you imported into. The build does not fail on an empty database. Compare the host and database name with step 1. |
+| Build fails with a database connection error | `DATABASE_URL` is missing, not available during the build, or still says `localhost`. Or the database is stopped, or on a different server or destination from the app. Fix it and redeploy. |
+| `ECONNREFUSED` or a timeout on your computer | The SSH tunnel is closed, or the database's address changed. Repeat "Connect from your computer" in step 1. |
+| Build succeeds but the blog is empty | The app uses a different database from the one you imported into. The build does not fail on an empty database. Compare `DATABASE_URL` with the internal URL in step 1. |
 | Posts load but images are broken | The Directory Mount is missing or has the wrong path. Repeat the check at the end of step 6. |
 | Uploading an image fails with a permission error | The app cannot write to the folder. Run `id -u` in the app's Terminal, then on the server `chown -R <that number> /srv/digital-dialogue/media`. |
 | Build stops with `Killed` or exit code 137 | The server ran out of memory. Add swap or RAM, or stop other apps during the build. |
