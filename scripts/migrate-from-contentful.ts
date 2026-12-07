@@ -300,6 +300,30 @@ async function restoreTimestamps(payload: Payload, table: string, id: number, sy
   );
 }
 
+/**
+ * Over the internet a connection can drop mid-import. Without listeners pg turns
+ * that into a crash; with them the pool replaces the connection and we retry.
+ */
+function surviveDroppedConnections(payload: Payload) {
+  const { pool } = payload.db;
+  const onDrop = (error: Error) => console.warn(`  database connection dropped: ${error.message}`);
+  pool.on("error", onDrop);
+  pool.on("connect", (client) => client.on("error", () => {}));
+}
+
+/** Safe to repeat: everything is matched on its Contentful id. */
+async function withRetry<T>(label: string, run: () => Promise<T>, attempts = 4): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await run();
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      console.warn(`  retrying ${label}: ${errorMessage(error)}`);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+    }
+  }
+}
+
 async function upsertCategory(payload: Payload, entry: CtfCategory) {
   const data = {
     label: entry.fields.label,
@@ -391,10 +415,14 @@ async function main() {
   }
 
   const payload = await getPayload({ config });
+  surviveDroppedConnections(payload);
 
   const categoryIds = new Map<string, number>();
   for (const category of categories) {
-    categoryIds.set(category.sys.id, await upsertCategory(payload, category));
+    categoryIds.set(
+      category.sys.id,
+      await withRetry(category.fields.slug, () => upsertCategory(payload, category)),
+    );
   }
   console.log(`Categories: ${categoryIds.size}`);
 
@@ -409,7 +437,7 @@ async function main() {
       const asset = assetById.get(post.fields.coverImage?.sys.id);
       if (!item.slug || !categoryId || !asset) throw new Error("missing slug, category or cover image");
 
-      const coverImage = await upsertMedia(payload, asset);
+      const coverImage = await withRetry(label, () => upsertMedia(payload, asset));
       const data = {
         title: post.fields.title,
         slug: item.slug,
@@ -425,11 +453,14 @@ async function main() {
         _status: "published" as const,
       };
 
-      const existing = await findByContentfulId(payload, "posts", post.sys.id);
-      const doc = existing
-        ? await payload.update({ collection: "posts", id: existing.id, data, draft: false, context: newContext() })
-        : await payload.create({ collection: "posts", data, draft: false, context: newContext() });
-      await restoreTimestamps(payload, "posts", doc.id, post.sys);
+      const existing = await withRetry(label, async () => {
+        const found = await findByContentfulId(payload, "posts", post.sys.id);
+        const doc = found
+          ? await payload.update({ collection: "posts", id: found.id, data, draft: false, context: newContext() })
+          : await payload.create({ collection: "posts", data, draft: false, context: newContext() });
+        await restoreTimestamps(payload, "posts", doc.id, post.sys);
+        return found;
+      });
       if (existing) updated += 1;
       else created += 1;
       console.log(`  ${existing ? "updated" : "created"} ${label}`);
