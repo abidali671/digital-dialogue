@@ -1,9 +1,9 @@
 /**
  * Removed digitaldialogue.pk URLs from the 11 Nov 2026 Search Console audit.
  *
- * GONE_PATHS: 524 tags, 41 posts, 5 categories, and the Uwerx post (571).
+ * GONE_PATHS: 524 tags, 40 posts, 5 categories, and the Uwerx post (570).
  * Middleware returns HTTP 410 for these exact paths, with no Location header.
- * HELD_MONEY_ONLINE_PATHS: 7 posts still waiting on a content decision.
+ * HELD_MONEY_ONLINE_PATHS: 5 posts still waiting on a content decision.
  * next.config keeps their permanent redirect (308) to /blogs/freelancing.
  * PERMANENT_REDIRECTS: 301s. The Fiverr slug already redirected; the beginners
  * guide now points at the live tips post.
@@ -41,7 +41,6 @@ const GONE_PATHS = Object.freeze([
   "/blogs/digital-marketing/how-to-market-your-business-with-social-media-services",
   "/blogs/digital-marketing/how-to-prepare-for-a-digital-marketing-course",
   "/blogs/digital-marketing/increase-digital-marketing-success-with-data",
-  "/blogs/freelancing/best-ways-to-earn-money-online-with-instagram",
   "/blogs/freelancing/uwerx-werx-a-lower-fee-freelance-marketplace",
   "/blogs/technology",
   "/blogs/technology/are-blockchain-developers-in-demand",
@@ -589,8 +588,6 @@ const HELD_MONEY_ONLINE_PATHS = Object.freeze([
   "/blogs/digital-marketing/how-to-make-money-on-the-net",
   "/blogs/digital-marketing/how-to-make-money-online-a-practical-blueprint",
   "/blogs/digital-marketing/how-to-make-money-online-where-to-start",
-  "/blogs/freelancing/how-to-earn-money-online-from-home",
-  "/blogs/freelancing/how-to-earn-money-online-with-your-smartphone",
 ]);
 
 const PERMANENT_REDIRECTS = Object.freeze({
@@ -619,8 +616,8 @@ const MUST_NOT_BE_GONE = Object.freeze([
 
 function assertRemovedUrls() {
   const gone = new Set(GONE_PATHS);
-  if (gone.size !== 571) {
-    throw new Error(`Expected 571 gone paths, found ${gone.size}`);
+  if (gone.size !== 570) {
+    throw new Error(`Expected 570 gone paths, found ${gone.size}`);
   }
   const tags = GONE_PATHS.filter((path) => path.startsWith("/tags/")).length;
   const categories = GONE_PATHS.filter((path) =>
@@ -629,13 +626,23 @@ function assertRemovedUrls() {
   const posts = GONE_PATHS.filter((path) =>
     /^\/blogs\/[^/]+\/[^/]+$/.test(path)
   ).length;
-  if (tags !== 524 || categories !== 5 || posts !== 42) {
+  if (tags !== 524 || categories !== 5 || posts !== 41) {
     throw new Error(
       `Unexpected gone split: ${tags} tags, ${categories} categories, ${posts} posts`
     );
   }
-  if (HELD_MONEY_ONLINE_PATHS.length !== 7) {
-    throw new Error("Expected 7 held money-online posts");
+  if (HELD_MONEY_ONLINE_PATHS.length !== 5) {
+    throw new Error("Expected 5 held money-online posts");
+  }
+  const restoredPosts = [
+    "/blogs/freelancing/how-to-earn-money-online-from-home",
+    "/blogs/freelancing/how-to-earn-money-online-with-your-smartphone",
+    "/blogs/freelancing/best-ways-to-earn-money-online-with-instagram",
+  ];
+  for (const path of restoredPosts) {
+    if (gone.has(path) || HELD_MONEY_ONLINE_PATHS.includes(path)) {
+      throw new Error(`Restored post is still blocked: ${path}`);
+    }
   }
   for (const path of HELD_MONEY_ONLINE_PATHS) {
     if (gone.has(path)) {

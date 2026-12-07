@@ -15,7 +15,8 @@
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
-    "migrate:contentful": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/migrate-from-contentful.ts"
+    "migrate:contentful": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/migrate-from-contentful.ts",
+    "test": "node --test src/lib/next-errors.test.mts"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.10",
