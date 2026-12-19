@@ -1,7 +1,7 @@
 /**
  * Removed digitaldialogue.pk URLs from the 11 Nov 2026 Search Console audit.
  *
- * GONE_PATHS: 524 tags, 40 posts, 5 categories, and the Uwerx post (570).
+ * GONE_PATHS: 523 tags, 40 posts, 5 categories, and the Uwerx post (569).
  * Middleware returns HTTP 410 for these exact paths, with no Location header.
  * HELD_MONEY_ONLINE_PATHS: 5 posts still waiting on a content decision.
  * next.config keeps their permanent redirect (308) to /blogs/freelancing.
@@ -361,7 +361,6 @@ const GONE_PATHS = Object.freeze([
   "/tags/paid-for-press",
   "/tags/paid-media",
   "/tags/paid-traffic-beginners",
-  "/tags/pakistan",
   "/tags/paragraph-spacing",
   "/tags/passive-income",
   "/tags/pay-per-click",
@@ -612,12 +611,13 @@ const MUST_NOT_BE_GONE = Object.freeze([
   "/tags/editing",
   "/tags/niches",
   "/tags/upwork-reviews",
+  "/tags/pakistan",
 ]);
 
 function assertRemovedUrls() {
   const gone = new Set(GONE_PATHS);
-  if (gone.size !== 570) {
-    throw new Error(`Expected 570 gone paths, found ${gone.size}`);
+  if (gone.size !== 569) {
+    throw new Error(`Expected 569 gone paths, found ${gone.size}`);
   }
   const tags = GONE_PATHS.filter((path) => path.startsWith("/tags/")).length;
   const categories = GONE_PATHS.filter((path) =>
@@ -626,7 +626,7 @@ function assertRemovedUrls() {
   const posts = GONE_PATHS.filter((path) =>
     /^\/blogs\/[^/]+\/[^/]+$/.test(path)
   ).length;
-  if (tags !== 524 || categories !== 5 || posts !== 41) {
+  if (tags !== 523 || categories !== 5 || posts !== 41) {
     throw new Error(
       `Unexpected gone split: ${tags} tags, ${categories} categories, ${posts} posts`
     );
