@@ -72,22 +72,24 @@ const HomeFeaturedAndPicks = ({ featured, picks }: Props) => {
                       href={postHref(post)}
                       className="home-pc group flex h-full min-h-[88px] flex-row items-center gap-4 rounded-xl p-3"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="w-7 flex-none text-center text-[14px] font-bold tabular-nums text-[#0f766e]"
-                      >
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <span className="relative block aspect-video w-24 flex-none overflow-hidden rounded-lg bg-mist-soft sm:w-28">
-                        <CoverImage
-                          src={post.coverImage.url}
-                          alt={post.title}
-                          width={800}
-                          height={450}
-                          sizes="112px"
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
+                      <span className="flex w-32 flex-none flex-col gap-1.5 sm:w-36">
+                        <span
+                          aria-hidden="true"
+                          className="text-[14px] font-bold leading-none tabular-nums text-[#0f766e]"
+                        >
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <span className="relative block aspect-video w-full overflow-hidden rounded-lg bg-mist-soft">
+                          <CoverImage
+                            src={post.coverImage.url}
+                            alt={post.title}
+                            width={800}
+                            height={450}
+                            sizes="(min-width: 640px) 144px, 128px"
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        </span>
                       </span>
                       <span className="min-w-0">
                         <span className="home-eyebrow block">
