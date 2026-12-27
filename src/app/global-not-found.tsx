@@ -3,12 +3,13 @@ import Layout from "@/components/layout";
 import FontPreloads from "@/components/FontPreloads";
 import NotFoundContent from "@/components/NotFoundContent";
 import config from "@/lib/config";
-import "@/styles/global.css";
+// Same order as src/app/(frontend)/layout.tsx: page and component CSS, then Tailwind, then base.css.
 import "@/styles/components/container.css";
 import "@/styles/components/post-card.css";
 import "@/styles/pages/blog-detail.css";
 import "@/styles/pages/fee-calculator.css";
 import "@/styles/pages/home.css";
+import "@/styles/global.css";
 import "@/styles/base.css";
 
 export const metadata: Metadata = {

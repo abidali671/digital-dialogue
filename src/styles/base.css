@@ -1,4 +1,4 @@
-/* Unlayered site-wide rules. Loaded after the component and page CSS (see src/app layout) to keep the original cascade order. */
+/* Unlayered site-wide rules. Loaded last, after component and page CSS and global.css (see the root layout), to keep the original cascade order. */
 
 @font-face {
   font-family: "Source Sans 3";

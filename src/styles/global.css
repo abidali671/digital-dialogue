@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Component and page CSS, then base.css, are imported from the root layout in this order. Turbopack does not allow @import after @tailwind. */
+/* The root layout imports component and page CSS before this file and base.css after it, so utilities override page classes. Turbopack does not allow @import after @tailwind. */
 
 @layer components {
   /* :where keeps these below a utility. This build flattens Tailwind layers, so specificity is what lets text-faq win. */
