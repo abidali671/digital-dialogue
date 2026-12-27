@@ -333,7 +333,7 @@ const BlogsListing = ({
             {posts.length > 0 ? (
               <ul className="mt-6 m-0 grid list-none gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {gridPosts.map((post, index) => (
-                  <li key={post.fields.slug} className="m-0 h-full list-none">
+                  <li key={post.slug} className="m-0 h-full list-none">
                     <HomePostCard post={post} priority={index < 3} />
                   </li>
                 ))}
@@ -378,7 +378,7 @@ const BlogsListing = ({
               {gridPosts.length > 0 ? (
                 <ul className="mt-6 m-0 grid list-none gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {gridPosts.map((post, index) => (
-                    <li key={post.fields.slug} className="m-0 h-full list-none">
+                    <li key={post.slug} className="m-0 h-full list-none">
                       <HomePostCard
                         post={post}
                         priority={!featured && index < 3}

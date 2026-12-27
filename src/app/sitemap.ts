@@ -1,36 +1,11 @@
 import type { MetadataRoute } from "next";
-import contentful_client, {
-  REVALIDATE_LISTING,
-  type GetEntriesQuery,
-} from "@/lib/contentful/client";
+import { getAllCategories, listPosts } from "@/lib/cms";
 import config from "@/lib/config";
 import { getPostTags } from "@/lib/keywords";
 import { MIN_POSTS_FOR_INDEXABLE_TAG, tagPostStats } from "@/lib/tags";
-import type { ICategoryData, IPostData } from "@/types";
 import { AUTHORS } from "@/constants/authors";
 
 export const revalidate = 3600;
-
-async function getAllEntries(query: GetEntriesQuery) {
-  const limit = 100;
-  let skip = 0;
-  const items: Awaited<
-    ReturnType<typeof contentful_client.getEntries>
-  >["items"] = [];
-  let total = Infinity;
-
-  while (skip < total) {
-    const page = await contentful_client.getEntries(
-      { ...query, limit, skip },
-      { revalidate: REVALIDATE_LISTING },
-    );
-    items.push(...page.items);
-    total = page.total;
-    skip += limit;
-  }
-
-  return items;
-}
 
 function entry(
   path: string,
@@ -86,29 +61,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const [posts, categories] = await Promise.all([
-      getAllEntries({ content_type: "post", include: 1 }),
-      getAllEntries({ content_type: "category", include: 0 }),
+    const [{ posts }, categories] = await Promise.all([
+      listPosts({ limit: "all" }),
+      getAllCategories(),
     ]);
 
-    const categoryRoutes = (categories as unknown as ICategoryData[]).map(
+    const categoryRoutes = categories.map(
       (category) =>
-        entry(`/blogs/${category.fields.slug}`, {
-          lastModified: category.sys.updatedAt,
+        entry(`/blogs/${category.slug}`, {
+          lastModified: category.updatedAt,
           changeFrequency: "weekly",
           priority: 0.7,
         }),
     );
 
-    const postRoutes = (posts as unknown as IPostData[])
-      .filter(
-        (post) => post.fields?.slug && post.fields?.category?.fields?.slug,
-      )
+    const postRoutes = posts
+      .filter((post) => post.slug && post.category?.slug)
       .map((post) =>
         entry(
-          `/blogs/${post.fields.category.fields.slug}/${post.fields.slug}`,
+          `/blogs/${post.category.slug}/${post.slug}`,
           {
-            lastModified: post.sys.updatedAt,
+            lastModified: post.updatedAt,
             changeFrequency: "weekly",
             priority: 0.8,
           },
@@ -123,8 +96,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
 
     const tagRoutes = tagPostStats(
-      (posts as unknown as IPostData[]).map((post) => ({
-        updatedAt: post.sys.updatedAt,
+      posts.map((post) => ({
+        updatedAt: post.updatedAt,
         tags: getPostTags(post),
       })),
     )
@@ -145,7 +118,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...tagRoutes,
     ];
   } catch (error) {
-    console.error("Sitemap: failed to load Contentful entries", error);
+    console.error("Sitemap: failed to load CMS entries", error);
     return staticRoutes;
   }
 }

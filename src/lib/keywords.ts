@@ -37,7 +37,7 @@ export function toKeywordTags(value?: string): IKeywordTag[] {
 }
 
 export function getPostTags(post: IPostData): IKeywordTag[] {
-  return toKeywordTags(post.fields.tags || post.fields.keywords);
+  return toKeywordTags(post.tags || post.keywords || undefined);
 }
 
 export function toShareHashtags(value?: string, max = 10): string[] {
@@ -87,11 +87,11 @@ export function pickRelatedPosts(
     currentSlugs[tag.slug] = true;
   }
   const picked: IPostData[] = [];
-  const seen: Record<string, true> = { [current.sys.id]: true };
+  const seen: Record<string, true> = { [current.id]: true };
 
   const take = (post: IPostData) => {
-    if (picked.length >= max || seen[post.sys.id]) return;
-    seen[post.sys.id] = true;
+    if (picked.length >= max || seen[post.id]) return;
+    seen[post.id] = true;
     picked.push(post);
   };
 
@@ -99,7 +99,7 @@ export function pickRelatedPosts(
   if (picked.length >= max) return picked;
 
   const scored = candidatePosts
-    .filter((post) => !seen[post.sys.id])
+    .filter((post) => !seen[post.id])
     .map((post) => ({
       post,
       score: getPostTags(post).filter((tag) => currentSlugs[tag.slug]).length,

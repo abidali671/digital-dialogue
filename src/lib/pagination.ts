@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-/** Past this, a ?page= value is a 404 and is not sent to Contentful. */
+/** Past this, a ?page= value is a 404 and is not sent to the CMS. */
 const MAX_PAGE = 100;
 
 /**

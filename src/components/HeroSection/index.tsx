@@ -1,10 +1,10 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import ContentContainer from "../ContentContainer";
 import { IPostData } from "@/types";
 import config from "@/lib/config";
 import { formatLongDate, getPublishedDate } from "@/helper";
-import { contentfulImageUrl } from "@/lib/contentfulImage";
 
 interface IProps {
   posts: IPostData[];
@@ -45,32 +45,29 @@ const Hero = ({ posts }: IProps) => {
 
         {post && (
           <Link
-            href={`/blogs/${post.fields.category.fields.slug}/${post.fields.slug}`}
+            href={`/blogs/${post.category.slug}/${post.slug}`}
             className="group block animate-fade-in overflow-hidden rounded-xl border border-white/10 bg-white/5"
           >
             <div className="relative h-56 w-full overflow-hidden md:h-64">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={contentfulImageUrl(
-                  post.fields.coverImage.fields.file.url,
-                  1200,
-                )}
-                alt={post.fields.title}
+              <Image
+                src={post.coverImage.url}
+                alt={post.title}
                 width={1200}
                 height={675}
-                decoding="async"
+                sizes="(min-width: 1024px) 560px, 100vw"
+                loading="eager"
                 className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
               />
             </div>
             <div className="flex flex-col gap-3 p-6">
               <p className="font-mono text-caption uppercase tracking-[0.1em] text-accent">
-                Featured · {post.fields.category.fields.label}
+                Featured · {post.category.label}
               </p>
               <h2 className="font-display text-h3 text-white transition-colors group-hover:text-accent">
-                {post.fields.title}
+                {post.title}
               </h2>
               <p className="text-copy text-white/70 line-clamp-2">
-                {post.fields.excerpt}
+                {post.excerpt}
               </p>
               <p className="font-mono text-caption text-white/40">
                 {formatLongDate(getPublishedDate(post))}

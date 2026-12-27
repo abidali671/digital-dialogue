@@ -11,8 +11,8 @@ export function parseSearchQuery(q?: string) {
 export function postMatchesListingQuery(post: IPostData, query: string) {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
-  const title = String(post.fields.title ?? "").toLowerCase();
-  const excerpt = String(post.fields.excerpt ?? "").toLowerCase();
+  const title = String(post.title ?? "").toLowerCase();
+  const excerpt = String(post.excerpt ?? "").toLowerCase();
   const tags = getPostTags(post)
     .map((tag) => `${tag.label} ${tag.slug}`)
     .join(" ")

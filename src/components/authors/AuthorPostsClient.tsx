@@ -98,7 +98,7 @@ const AuthorPostsClient = ({
           <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-10 lg:grid-cols-3">
             {posts.map((post, index) => (
               <PostCard
-                key={post.fields.slug}
+                key={post.slug}
                 data={post}
                 priority={index === 0}
               />
