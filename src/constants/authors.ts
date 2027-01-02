@@ -86,7 +86,7 @@ export function getAuthorBySlug(slug: string): StaticAuthor | undefined {
   return AUTHORS_BY_SLUG[slug];
 }
 
-/** Default site author used on posts (Contentful no longer stores authors). */
+/** Default site author used on posts (the CMS does not store authors). */
 export function getSiteAuthor(): StaticAuthor {
   return AUTHORS[0];
 }

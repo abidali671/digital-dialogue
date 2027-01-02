@@ -21,7 +21,7 @@ const AllPosts = ({ posts }: PropsT) => {
         </div>
         <div className="mt-10 grid gap-10 sm:grid-cols-2 xl:grid-cols-3">
           {posts.map((post: IPostData) => (
-            <PostCard key={post.fields.slug} data={post} />
+            <PostCard key={post.slug} data={post} />
           ))}
         </div>
       </ContentContainer>

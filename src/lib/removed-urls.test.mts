@@ -1,17 +1,10 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import test from "node:test";
-
-const require = createRequire(import.meta.url);
-const {
+import {
   GONE_PATHS,
   HELD_MONEY_ONLINE_PATHS,
   PERMANENT_REDIRECTS,
-} = require("./removed-urls.js") as {
-  GONE_PATHS: readonly string[];
-  HELD_MONEY_ONLINE_PATHS: readonly string[];
-  PERMANENT_REDIRECTS: Readonly<Record<string, string>>;
-};
+} from "./removed-urls.js";
 
 test("/tags/pakistan is live and is not gone, held, or redirected", () => {
   assert.equal(GONE_PATHS.includes("/tags/pakistan"), false);

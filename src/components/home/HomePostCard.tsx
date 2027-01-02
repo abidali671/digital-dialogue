@@ -2,10 +2,9 @@ import Link from "next/link";
 import CoverImage from "@/components/CoverImage";
 import { IPostData } from "@/types";
 import { formatLongDate, getPublishedDate } from "@/helper";
-import { contentfulImageUrl } from "@/lib/contentfulImage";
 
 function postHref(post: IPostData) {
-  return `/blogs/${post.fields.category.fields.slug}/${post.fields.slug}`;
+  return `/blogs/${post.category.slug}/${post.slug}`;
 }
 
 export function HomePostCard({
@@ -19,10 +18,11 @@ export function HomePostCard({
     <Link href={postHref(post)} className="home-pc group">
       <div className="relative aspect-video w-full overflow-hidden bg-mist-soft">
         <CoverImage
-          src={contentfulImageUrl(post.fields.coverImage.fields.file.url, 800)}
-          alt={post.fields.title}
+          src={post.coverImage.url}
+          alt={post.title}
           width={800}
           height={450}
+          sizes="(min-width: 1024px) 384px, (min-width: 640px) 50vw, 100vw"
           loading={priority ? "eager" : "lazy"}
           className="h-full w-full object-cover"
         />
@@ -30,13 +30,13 @@ export function HomePostCard({
       <div className="flex flex-1 flex-col p-5">
         <p className="home-eyebrow flex items-center gap-2">
           <span aria-hidden="true" className="h-px w-6 bg-[#0f766e]" />
-          {post.fields.category.fields.label}
+          {post.category.label}
         </p>
         <h3 className="home-pc-t mt-3 font-display text-[18px] font-semibold leading-snug text-ink md:text-[20px]">
-          {post.fields.title}
+          {post.title}
         </h3>
         <p className="home-body mt-2 text-[16px] leading-relaxed">
-          {post.fields.excerpt}
+          {post.excerpt}
         </p>
         <div className="mt-auto flex items-center justify-between gap-3 pt-4">
           <p className="home-mute text-[14px] tabular-nums">
@@ -60,23 +60,24 @@ export function BlogsFeaturedCard({ post }: { post: IPostData }) {
       >
         <div className="relative aspect-video w-full overflow-hidden bg-mist-soft">
           <CoverImage
-            src={contentfulImageUrl(post.fields.coverImage.fields.file.url, 1200)}
-            alt={post.fields.title}
+            src={post.coverImage.url}
+            alt={post.title}
             width={1200}
             height={675}
+            sizes="(min-width: 1024px) 640px, 100vw"
             fetchPriority="high"
             className="h-full w-full object-cover"
           />
         </div>
         <div className="flex flex-col justify-center p-5 sm:p-8 lg:p-10">
           <p className="home-eyebrow">
-            Featured · {post.fields.category.fields.label}
+            Featured · {post.category.label}
           </p>
           <h2 className="home-pc-t mt-3 font-display text-[24px] font-bold leading-snug text-ink md:text-[30px]">
-            {post.fields.title}
+            {post.title}
           </h2>
           <p className="home-body mt-3 text-[16px] leading-relaxed md:text-[18px]">
-            {post.fields.excerpt}
+            {post.excerpt}
           </p>
           <div className="mt-5 flex items-center justify-between gap-3">
             <p className="home-mute text-[14px] tabular-nums">

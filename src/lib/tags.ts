@@ -1,5 +1,5 @@
 import { cache } from "react";
-import contentful_client from "@/lib/contentful/client";
+import { listPosts } from "@/lib/cms";
 import { postHasTagSlug, searchTextFromKeywordSlug } from "@/lib/keywords";
 import { postMatchesListingQuery } from "@/lib/listing";
 import type { IPostData } from "@/types";
@@ -44,41 +44,20 @@ export const loadTagPosts = cache(async (slug: string, searchQuery = "") => {
   const tagQuery = searchTextFromKeywordSlug(slug);
   if (!slug || !tagQuery) return [] as IPostData[];
 
-  const tagged = await contentful_client.getEntries({
-    content_type: "post",
-    "fields.tags[match]": tagQuery,
-    order: "-sys.updatedAt",
-    limit: 100,
-  });
-
-  let posts = (tagged.items as unknown as IPostData[]).filter((post) =>
-    postHasTagSlug(post, slug)
-  );
+  const tagged = await listPosts({ tagsLike: tagQuery, limit: 100 });
+  let posts = tagged.posts.filter((post) => postHasTagSlug(post, slug));
   if (searchQuery) {
     posts = posts.filter((post) => postMatchesListingQuery(post, searchQuery));
   }
 
   if (!posts.length && !searchQuery) {
-    const keywordMatch = await contentful_client.getEntries({
-      content_type: "post",
-      "fields.keywords[match]": tagQuery,
-      order: "-sys.updatedAt",
-      limit: 100,
-    });
-    posts = (keywordMatch.items as unknown as IPostData[]).filter((post) =>
-      postHasTagSlug(post, slug)
-    );
+    const keywordMatch = await listPosts({ keywordsLike: tagQuery, limit: 100 });
+    posts = keywordMatch.posts.filter((post) => postHasTagSlug(post, slug));
   }
 
   if (!posts.length && !searchQuery) {
-    const fallback = await contentful_client.getEntries({
-      content_type: "post",
-      order: "-sys.updatedAt",
-      limit: 100,
-    });
-    posts = (fallback.items as unknown as IPostData[]).filter((post) =>
-      postHasTagSlug(post, slug)
-    );
+    const fallback = await listPosts({ limit: 100 });
+    posts = fallback.posts.filter((post) => postHasTagSlug(post, slug));
   }
 
   return posts;
